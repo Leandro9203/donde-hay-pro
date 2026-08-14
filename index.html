@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+  <meta name="theme-color" content="#22c55e"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Donde Hay Pro"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="description" content="Encuentra productos mayoristas en Cuba en tiempo real"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icon-192.png"/>
+  <title>Donde Hay Pro</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{background:#0a0a0a;font-family:Inter,system-ui,-apple-system,sans-serif;overscroll-behavior:none}
+    #root{min-height:100vh}
+    input,select,textarea{font-size:16px!important}
+    ::-webkit-scrollbar{width:4px;height:4px}
+    ::-webkit-scrollbar-track{background:#111}
+    ::-webkit-scrollbar-thumb{background:#333;border-radius:999px}
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#0a0a0a;flex-direction:column;gap:16px">
+      <div style="width:56px;height:56px;background:#22c55e;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 24px #22c55e55">&#128269;</div>
+      <div style="color:#22c55e;font-size:20px;font-weight:800;font-family:sans-serif">Donde Hay Pro</div>
+      <div style="color:#666;font-size:13px;font-family:sans-serif">Cargando...</div>
+    </div>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <script type="text/babel" data-presets="react,env">
+const { useState, useEffect, useRef } = React;
+
+
+const ADMIN_PHONE = "5354106359";
+const ADMIN_PIN = "9203";
+const WA = (msg) => `https://wa.me/${ADMIN_PHONE}?text=${encodeURIComponent(msg)}`;
+
+// ── INTERESES (lista real de productos) ───────────────────────────────────────
+const INTERESTS = [
+  { label:"Aceite",           icon:"🛢️" },
+  { label:"Arroz",            icon:"🌾" },
+  { label:"Azúcar",           icon:"🍚" },
+  { label:"Agua",             icon:"💧" },
+  { label:"Frijoles",         icon:"🫘" },
+  { label:"Garbanzos",        icon:"🟡" },
+  { label:"Lentejas",         icon:"🟤" },
+  { label:"Refrescos",        icon:"🥤" },
+  { label:"Cervezas",         icon:"🍺" },
+  { label:"Whisky",           icon:"🥃" },
+  { label:"Vodka",            icon:"🍾" },
+  { label:"Ron",              icon:"🍷" },
+  { label:"Leche en Polvo",   icon:"🥛" },
+  { label:"Leche Condensada", icon:"🥫" },
+  { label:"Espaguetis",       icon:"🍝" },
+  { label:"Salchichas",       icon:"🌭" },
+  { label:"Picadillo",        icon:"🥩" },
+  { label:"Mortadella",       icon:"🍖" },
+  { label:"Cerdo",            icon:"🐷" },
+  { label:"Pollo",            icon:"🍗" },
+  { label:"Res",              icon:"🐄" },
+  { label:"Otros",            icon:"📦" },
+];
+
+// ── DATOS ─────────────────────────────────────────────────────────────────────
+const initialProducts = [
+  { id:1,  name:"Aceite Girasol 1L",    brand:"Sol de Oro",      category:"Aceite",          price:3.5,  unit:"litro",  stock:200,  store:"Almacén ASTOC",       address:"Calle 23 e/ L y M, Vedado",       phone:"54106359", uploadedBy:"admin", date:"2024-06-01", featured:true,  photo:null, trend:78,  lat:23.1325, lng:-82.3890 },
+  { id:2,  name:"Arroz Largo 5kg",      brand:"El Grano",        category:"Arroz",           price:8.0,  unit:"saco",   stock:500,  store:"Casino Deportivo",     address:"Ave 41 e/ 44 y 46, Playa",        phone:"54200001", uploadedBy:"admin", date:"2024-06-02", featured:true,  photo:null, trend:65,  lat:23.1280, lng:-82.4050 },
+  { id:3,  name:"Pollo Entero",         brand:"Avícola Nacional", category:"Pollo",          price:4.2,  unit:"kg",     stock:150,  store:"La Habana Mayorista",  address:"Calle 10 No. 56, Centro Habana",   phone:"54300002", uploadedBy:"admin", date:"2024-06-03", featured:false, photo:null, trend:50,  lat:23.1350, lng:-82.3700 },
+  { id:4,  name:"Leche en Polvo 400g",  brand:"NIDO",            category:"Leche en Polvo",  price:5.5,  unit:"lata",   stock:80,   store:"Casino Deportivo",     address:"Ave 41 e/ 44 y 46, Playa",        phone:"54200001", uploadedBy:"user1", date:"2024-06-05", featured:false, photo:null, trend:88,  lat:23.1280, lng:-82.4050 },
+  { id:5,  name:"Frijoles Negros 1kg",  brand:"Del Campo",       category:"Frijoles",        price:2.2,  unit:"bolsa",  stock:600,  store:"Almacén ASTOC",        address:"Calle 23 e/ L y M, Vedado",       phone:"54106359", uploadedBy:"admin", date:"2024-06-07", featured:false, photo:null, trend:55,  lat:23.1325, lng:-82.3890 },
+  { id:6,  name:"Azúcar Refino 1kg",    brand:"AZCUBA",          category:"Azúcar",          price:1.8,  unit:"bolsa",  stock:800,  store:"Almacén ASTOC",        address:"Calle 23 e/ L y M, Vedado",       phone:"54106359", uploadedBy:"admin", date:"2024-06-10", featured:false, photo:null, trend:40,  lat:23.1325, lng:-82.3890 },
+  { id:7,  name:"Cerveza Cristal 24u",  brand:"Cristal",         category:"Cervezas",        price:12.0, unit:"caja",   stock:120,  store:"La Habana Mayorista",  address:"Calle 10 No. 56, Centro Habana",   phone:"54300002", uploadedBy:"admin", date:"2024-06-11", featured:true,  photo:null, trend:72,  lat:23.1350, lng:-82.3700 },
+  { id:8,  name:"Espaguetis 500g",      brand:"Gallo",           category:"Espaguetis",      price:1.5,  unit:"paquete",stock:400,  store:"Casino Deportivo",     address:"Ave 41 e/ 44 y 46, Playa",        phone:"54200001", uploadedBy:"user2", date:"2024-06-12", featured:false, photo:null, trend:35,  lat:23.1280, lng:-82.4050 },
+  { id:9,  name:"Ron Santiago 7 años",  brand:"Santiago de Cuba", category:"Ron",            price:9.5,  unit:"botella",stock:60,   store:"Almacén ASTOC",        address:"Calle 23 e/ L y M, Vedado",       phone:"54106359", uploadedBy:"admin", date:"2024-06-13", featured:true,  photo:null, trend:60,  lat:23.1325, lng:-82.3890 },
+  { id:10, name:"Agua Mineral 5L",      brand:"Ciego Montero",   category:"Agua",            price:2.0,  unit:"botellón",stock:300, store:"La Habana Mayorista",  address:"Calle 10 No. 56, Centro Habana",   phone:"54300002", uploadedBy:"admin", date:"2024-06-14", featured:false, photo:null, trend:45,  lat:23.1350, lng:-82.3700 },
+];
+
+const initialUsers = [
+  { id:"user1", name:"Carlos Pérez",  phone:"53000001", password:"pass123",  plan:"premium",  status:"active",  trialEnd:null,         subEnd:"2024-07-10", interests:["Pollo","Arroz"],         joinDate:"2024-05-10", blocked:false, tempPassword:false, reports:156, points:1200, followers:48 },
+  { id:"user2", name:"María López",   phone:"53000002", password:"maria456", plan:"standard", status:"active",  trialEnd:null,         subEnd:"2024-07-05", interests:["Frijoles","Azúcar"],     joinDate:"2024-05-15", blocked:false, tempPassword:false, reports:23,  points:340,  followers:12 },
+  { id:"user3", name:"Roberto Díaz",  phone:"53000003", password:"rob789",   plan:"standard", status:"trial",   trialEnd:"2024-06-18", subEnd:null,         interests:["Leche en Polvo","Agua"], joinDate:"2024-06-08", blocked:false, tempPassword:false, reports:5,   points:80,   followers:3  },
+  { id:"user4", name:"Ana García",    phone:"53000004", password:"ana000",   plan:"standard", status:"blocked", trialEnd:null,         subEnd:null,         interests:["Aceite"],                joinDate:"2024-05-20", blocked:true,  tempPassword:false, reports:0,   points:0,    followers:0  },
+];
+
+const priceHistory = {
+  "Aceite Girasol 1L":  [2.8,3.0,3.2,3.0,3.3,3.5,3.4,3.5],
+  "Arroz Largo 5kg":    [7.0,7.2,7.5,7.8,8.0,8.0,7.9,8.0],
+  "Pollo Entero":       [3.5,3.8,4.0,4.2,4.0,4.2,4.3,4.2],
+  "Leche en Polvo 400g":[5.0,5.2,5.3,5.5,5.4,5.5,5.6,5.5],
+};
+
+// ── DESIGN TOKENS ─────────────────────────────────────────────────────────────
+const G="#22c55e", GB="#16a34a", BG="#0a0a0a", CARD="#111111", CARD2="#181818";
+const BORDER="#1f1f1f", TEXT="#f0f0f0", MUTED="#666", MUTED2="#999";
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+const daysLeft=(d)=>d?Math.max(0,Math.ceil((new Date(d)-new Date())/864e5)):0;
+const predict=(h)=>{ if(!h||h.length<2)return null; const last=h[h.length-1],prev=h[h.length-2],tr=last-prev; return{next:(last+tr).toFixed(2),trend:tr>0?"up":tr<0?"down":"stable",pct:Math.abs((tr/prev)*100).toFixed(1)}; };
+const genPass=()=>"TMP"+Math.random().toString(36).slice(2,6).toUpperCase();
+const avatarColor=(s)=>{ let h=0; for(let c of s) h=c.charCodeAt(0)+((h<<5)-h); return `hsl(${h%360},55%,45%)`; };
+// Distancia simulada por lat/lng (Haversine simplificado)
+const distKm=(lat1,lng1,lat2,lng2)=>{ const R=6371,dLat=(lat2-lat1)*Math.PI/180,dLng=(lng2-lng1)*Math.PI/180; const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2; return(R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))).toFixed(1); };
+// Posición "del usuario" fija para demo
+const USER_LAT=23.1336, USER_LNG=-82.3800;
+
+// ── BASE COMPONENTS ───────────────────────────────────────────────────────────
+const Avatar=({name="?",size=36})=>(<div style={{width:size,height:size,borderRadius:"50%",background:avatarColor(name),display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontWeight:800,fontSize:size*0.35,flexShrink:0}}>{name.split(" ").map(w=>w[0]).slice(0,2).join("")}</div>);
+const GreenDot=({label,style={}})=>(<span style={{background:"#052e16",color:G,border:`1px solid ${GB}`,borderRadius:999,padding:"2px 8px",fontSize:10,fontWeight:700,...style}}>{label}</span>);
+const Toggle=({on,onToggle})=>(<div onClick={onToggle} style={{width:44,height:24,borderRadius:999,background:on?G:"#333",cursor:"pointer",position:"relative",transition:"background 0.2s",flexShrink:0}}><div style={{position:"absolute",top:3,left:on?22:3,width:18,height:18,borderRadius:"50%",background:"#fff",transition:"left 0.2s"}}/></div>);
+const Spinner=()=>(<div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:200,gap:12}}><div style={{width:40,height:40,border:`3px solid ${BORDER}`,borderTop:`3px solid ${G}`,borderRadius:"50%",animation:"spin 0.8s linear infinite"}}/><style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style><span style={{color:MUTED,fontSize:13}}>Cargando...</span></div>);
+const Input=({label,value,onChange,type="text",placeholder=""})=>(<div style={{marginBottom:14}}>{label&&<div style={{color:MUTED2,fontSize:12,marginBottom:5}}>{label}</div>}<input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} style={{width:"100%",background:"#1a1a1a",color:TEXT,border:`1px solid ${BORDER}`,borderRadius:10,padding:"11px 14px",fontSize:14,boxSizing:"border-box",outline:"none"}}/></div>);
+const Btn=({children,onClick,variant="green",style={}})=>{const s={green:{background:G,color:"#000",border:"none"},outline:{background:"transparent",color:G,border:`1px solid ${G}`},ghost:{background:"#1a1a1a",color:MUTED2,border:`1px solid ${BORDER}`},danger:{background:"#1a0000",color:"#ef4444",border:"1px solid #7f1d1d"}};return(<button onClick={onClick} style={{width:"100%",...s[variant],borderRadius:12,padding:"13px",fontWeight:700,fontSize:14,cursor:"pointer",...style}}>{children}</button>);};
+const Toast=({msg})=>msg?(<div style={{position:"fixed",top:20,left:"50%",transform:"translateX(-50%)",background:CARD2,border:`1px solid ${G}`,color:TEXT,padding:"10px 20px",borderRadius:999,zIndex:9999,fontWeight:600,fontSize:13,boxShadow:"0 4px 30px #00000088",whiteSpace:"nowrap"}}><span style={{color:G,marginRight:6}}>●</span>{msg}</div>):null;
+const Logo=({size=40})=>(<div style={{display:"flex",alignItems:"center",gap:10}}><div style={{width:size,height:size,background:G,borderRadius:size*0.28,display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*0.55,boxShadow:`0 0 ${size*0.4}px ${G}55`}}>🔍</div><div><div style={{color:TEXT,fontWeight:800,fontSize:size*0.5,lineHeight:1}}>Donde Hay</div><div style={{color:G,fontWeight:700,fontSize:size*0.28,letterSpacing:1}}>PRO</div></div></div>);
+const CountdownBar=({days,total=30})=>{const pct=Math.min(100,(days/total)*100),color=days<=5?"#ef4444":days<=10?"#f59e0b":G;return(<div><div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:MUTED,marginBottom:4}}><span>Suscripción activa</span><span style={{color,fontWeight:700}}>{days} días restantes</span></div><div style={{background:"#1a1a1a",borderRadius:999,height:4}}><div style={{width:`${pct}%`,background:color,borderRadius:999,height:4,transition:"width 0.5s",boxShadow:`0 0 6px ${color}88`}}/></div></div>);};
+
+// ── MINIMAPA CON PIN DEL PRODUCTO ─────────────────────────────────────────────
+const MiniMap = ({ product, distancia }) => {
+  // Convertimos lat/lng reales a posición relativa en el mapa visual
+  // Centro del mapa = posición del usuario (USER_LAT, USER_LNG)
+  const mapW = 100, mapH = 100; // en %
+  const scale = 800; // píxeles por grado (zoom)
+  // Diferencia lat/lng del producto respecto al usuario
+  const dLat = (product.lat - USER_LAT) * scale;
+  const dLng = (product.lng - USER_LNG) * scale;
+  // Posición del pin del producto en el mapa (centro=usuario)
+  const pinX = Math.min(90, Math.max(5, 50 + dLng));
+  const pinY = Math.min(90, Math.max(5, 50 - dLat));
+
+  return (
+    <div style={{ background:"#0d1a0d", border:`1px solid ${GB}33`, borderRadius:14, overflow:"hidden", marginBottom:14, position:"relative" }}>
+      {/* Etiqueta distancia */}
+      <div style={{ position:"absolute", top:10, left:10, zIndex:10, background:"#000000bb", border:`1px solid ${G}`, borderRadius:8, padding:"4px 10px", display:"flex", alignItems:"center", gap:5 }}>
+        <span style={{ color:G, fontSize:11, fontWeight:700 }}>📍 A {distancia} km de ti</span>
+      </div>
+      {/* Mapa SVG simulado */}
+      <div style={{ height:170, position:"relative", overflow:"hidden" }}>
+        {/* Fondo grid */}
+        <svg width="100%" height="170" style={{ position:"absolute", top:0, left:0 }}>
+          {/* Grid líneas */}
+          {[...Array(10)].map((_,i)=>(
+            <line key={`v${i}`} x1={`${i*11}%`} y1="0" x2={`${i*11}%`} y2="170" stroke={`${G}0d`} strokeWidth="1"/>
+          ))}
+          {[...Array(8)].map((_,i)=>(
+            <line key={`h${i}`} x1="0" y1={i*24} x2="100%" y2={i*24} stroke={`${G}0d`} strokeWidth="1"/>
+          ))}
+          {/* Calles simuladas */}
+          <line x1="0" y1="85" x2="100%" y2="85" stroke={`${G}22`} strokeWidth="3"/>
+          <line x1="50%" y1="0" x2="50%" y2="170" stroke={`${G}22`} strokeWidth="3"/>
+          <line x1="0" y1="130" x2="100%" y2="130" stroke={`${G}15`} strokeWidth="1.5"/>
+          <line x1="25%" y1="0" x2="25%" y2="170" stroke={`${G}15`} strokeWidth="1.5"/>
+          <line x1="75%" y1="0" x2="75%" y2="170" stroke={`${G}15`} strokeWidth="1.5"/>
+          {/* Línea de ruta del usuario al producto */}
+          <line
+            x1="50%" y1="85"
+            x2={`${pinX}%`} y2={pinY*1.7}
+            stroke={G} strokeWidth="1.5" strokeDasharray="4 4" opacity="0.5"
+          />
+          {/* Pin del PRODUCTO */}
+          <g transform={`translate(${pinX/100*300-10}, ${pinY*1.7-22})`}>
+            <circle cx="10" cy="10" r="12" fill={G} opacity="0.2"/>
+            <circle cx="10" cy="10" r="7" fill={G}/>
+            <text x="10" y="14" textAnchor="middle" fontSize="8" fill="#000" fontWeight="bold">P</text>
+          </g>
+          {/* Etiqueta producto */}
+          <rect x={`${Math.min(pinX+2,65)}%`} y={Math.max(pinY*1.7-38, 2)} width="80" height="18" rx="4" fill="#000000cc"/>
+          <text x={`${Math.min(pinX+3,66)}%`} y={Math.max(pinY*1.7-25, 14)} fontSize="9" fill={G} fontWeight="700">{product.store.slice(0,14)}</text>
+          {/* Pin del USUARIO (centro) */}
+          <circle cx="50%" cy="85" r="8" fill="#3b82f6" opacity="0.3"/>
+          <circle cx="50%" cy="85" r="5" fill="#3b82f6"/>
+          <circle cx="50%" cy="85" r="2" fill="#fff"/>
+        </svg>
+        {/* Dirección */}
+        <div style={{ position:"absolute", bottom:8, left:8, right:8, background:"#000000bb", borderRadius:8, padding:"5px 10px" }}>
+          <div style={{ color:MUTED2, fontSize:10 }}>📍 {product.address}</div>
+        </div>
+      </div>
+      {/* Leyenda */}
+      <div style={{ padding:"8px 12px", display:"flex", gap:16, borderTop:`1px solid ${BORDER}` }}>
+        <div style={{ display:"flex", alignItems:"center", gap:5 }}>
+          <div style={{ width:10, height:10, borderRadius:"50%", background:G }}/><span style={{ color:MUTED2, fontSize:11 }}>Producto</span>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:5 }}>
+          <div style={{ width:10, height:10, borderRadius:"50%", background:"#3b82f6" }}/><span style={{ color:MUTED2, fontSize:11 }}>Tu ubicación</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ── PRODUCT CARD (con minimapa expandible) ────────────────────────────────────
+const ProductCard = ({ product, onContact, onDelete, currentUser, isAdmin }) => {
+  const [showMap, setShowMap] = useState(false);
+  const pred = predict(priceHistory[product.name]);
+  const canDelete = isAdmin || (currentUser && currentUser.id === product.uploadedBy);
+  const dist = distKm(USER_LAT, USER_LNG, product.lat || USER_LAT, product.lng || USER_LNG);
+
+  return (
+    <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:16, overflow:"hidden", marginBottom:12 }}>
+      {/* Foto del producto si existe */}
+      {product.photo && (
+        <img src={product.photo} alt={product.name} style={{ width:"100%", height:160, objectFit:"cover" }} />
+      )}
+      <div style={{ padding:14 }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:10 }}>
+          <div style={{ display:"flex", gap:12, alignItems:"center" }}>
+            <div style={{ width:50, height:50, background:"#1a1a1a", borderRadius:12, display:"flex", alignItems:"center", justifyContent:"center", fontSize:26, border:`1px solid ${BORDER}`, flexShrink:0 }}>
+              {INTERESTS.find(i=>i.label===product.category)?.icon || "📦"}
+            </div>
+            <div>
+              <div style={{ color:TEXT, fontWeight:700, fontSize:15 }}>{product.name}</div>
+              <div style={{ color:MUTED, fontSize:12 }}>{product.brand}</div>
+              <div style={{ display:"flex", gap:6, marginTop:4, flexWrap:"wrap" }}>
+                <GreenDot label="Acaba de llegar" />
+                <span style={{ background:"#0f1f3d", color:"#60a5fa", border:"1px solid #1e3a5f", borderRadius:999, padding:"2px 7px", fontSize:10, fontWeight:700 }}>
+                  📍 {dist} km
+                </span>
+              </div>
+            </div>
+          </div>
+          {canDelete && (
+            <button onClick={()=>onDelete(product.id)} style={{ background:"#1a0000", color:"#ef4444", border:"none", borderRadius:8, padding:"4px 8px", cursor:"pointer", fontSize:11 }}>✕</button>
+          )}
+        </div>
+
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
+          <div>
+            <span style={{ color:G, fontWeight:800, fontSize:22 }}>${product.price}</span>
+            <span style={{ color:MUTED, fontSize:12 }}> / {product.unit}</span>
+          </div>
+          {pred && (
+            <span style={{ fontSize:12, color:pred.trend==="up"?"#ef4444":pred.trend==="down"?G:MUTED, fontWeight:700, background:pred.trend==="up"?"#7f1d1d":pred.trend==="down"?"#052e16":"#1a1a1a", padding:"3px 8px", borderRadius:999 }}>
+              {pred.trend==="up"?"↑":"↓"} {pred.pct}%
+            </span>
+          )}
+        </div>
+
+        <div style={{ color:MUTED, fontSize:12, marginBottom:4 }}>🏪 {product.store}</div>
+        <div style={{ color:MUTED, fontSize:11, marginBottom:10 }}>📍 {product.address}</div>
+
+        {/* Botón ver en mapa */}
+        <button onClick={()=>setShowMap(v=>!v)} style={{ width:"100%", background:showMap?"#052e16":"#0f1a0f", color:G, border:`1px solid ${showMap?GB:BORDER}`, borderRadius:9, padding:"8px 0", cursor:"pointer", fontWeight:700, fontSize:12, marginBottom:10 }}>
+          🗺️ {showMap?"Ocultar mapa":"Ver en mapa · "+dist+" km"}
+        </button>
+
+        {/* Minimapa */}
+        {showMap && <MiniMap product={product} distancia={dist} />}
+      </div>
+
+      {/* Acciones */}
+      <div style={{ display:"flex", borderTop:`1px solid ${BORDER}` }}>
+        <button onClick={()=>onContact(product)} style={{ flex:1, background:"transparent", color:G, border:"none", padding:"11px 0", cursor:"pointer", fontWeight:700, fontSize:13, borderRight:`1px solid ${BORDER}` }}>
+          💬 WhatsApp
+        </button>
+        <a href={`tel:+53${product.phone}`} style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", color:MUTED2, textDecoration:"none", fontWeight:700, fontSize:13 }}>
+          📞 Llamar
+        </a>
+      </div>
+    </div>
+  );
+};
+
+// ── HERO SLIDER ───────────────────────────────────────────────────────────────
+const HeroSlider = ({ products, users }) => {
+  const [idx, setIdx] = useState(0);
+  const slides = [
+    ...products.filter(p=>p.featured).map(p=>({ type:"product", data:p })),
+    ...users.filter(u=>u.plan==="premium"&&!u.blocked).map(u=>({ type:"user", data:u })),
+  ];
+  useEffect(()=>{ if(!slides.length)return; const t=setInterval(()=>setIdx(i=>(i+1)%slides.length),4000); return()=>clearInterval(t); },[slides.length]);
+  if(!slides.length) return null;
+  const s = slides[idx];
+  return (
+    <div style={{ background:"linear-gradient(135deg,#071a0f,#0d1f10)", border:`1px solid ${GB}33`, borderRadius:18, padding:20, marginBottom:20, position:"relative", overflow:"hidden" }}>
+      <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:`${G}11`, borderRadius:"50%", border:`1px solid ${G}22` }}/>
+      <GreenDot label="★ DESTACADOS PREMIUM" style={{ marginBottom:12, display:"inline-block" }}/>
+      {s.type==="product" ? (
+        <div style={{ display:"flex", gap:16, alignItems:"center" }}>
+          <div style={{ width:64, height:64, background:"#1a2a1a", borderRadius:14, display:"flex", alignItems:"center", justifyContent:"center", fontSize:36, flexShrink:0, overflow:"hidden" }}>
+            {s.data.photo ? <img src={s.data.photo} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : (INTERESTS.find(i=>i.label===s.data.category)?.icon||"📦")}
+          </div>
+          <div style={{ flex:1 }}>
+            <div style={{ color:TEXT, fontWeight:800, fontSize:17 }}>{s.data.name}</div>
+            <div style={{ color:MUTED2, fontSize:13, margin:"2px 0" }}>{s.data.brand} · {s.data.store}</div>
+            <div style={{ color:G, fontWeight:800, fontSize:22 }}>${s.data.price}<span style={{ color:MUTED, fontSize:13 }}> / {s.data.unit}</span></div>
+          </div>
+        </div>
+      ) : (
+        <div style={{ display:"flex", gap:16, alignItems:"center" }}>
+          <Avatar name={s.data.name} size={52}/>
+          <div style={{ flex:1 }}>
+            <div style={{ color:TEXT, fontWeight:800, fontSize:17 }}>{s.data.name}</div>
+            <GreenDot label="Proveedor Verificado ✓"/>
+            <a href={`tel:+53${s.data.phone}`} style={{ display:"block", color:G, fontWeight:700, marginTop:6, textDecoration:"none" }}>📞 {s.data.phone}</a>
+          </div>
+        </div>
+      )}
+      <div style={{ display:"flex", gap:6, marginTop:14, justifyContent:"center" }}>
+        {slides.map((_,i)=>(<div key={i} onClick={()=>setIdx(i)} style={{ width:i===idx?20:6, height:6, borderRadius:999, background:i===idx?G:"#333", cursor:"pointer", transition:"width 0.3s" }}/>))}
+      </div>
+    </div>
+  );
+};
+
+// ── TRENDING LIST ─────────────────────────────────────────────────────────────
+const TrendingList = ({ products }) => {
+  const sorted = [...products].sort((a,b)=>b.trend-a.trend).slice(0,4);
+  return (
+    <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:16, padding:16, marginBottom:20 }}>
+      <div style={{ display:"flex", justifyContent:"space-between", marginBottom:12 }}>
+        <span style={{ color:TEXT, fontWeight:700, fontSize:14 }}>Productos más buscados</span>
+        <span style={{ color:G, fontSize:12 }}>Ver tendencias</span>
+      </div>
+      {sorted.map((p,i)=>(
+        <div key={p.id} style={{ display:"flex", alignItems:"center", gap:12, padding:"8px 0", borderBottom:i<3?`1px solid ${BORDER}`:"none" }}>
+          <span style={{ color:MUTED, fontSize:13, width:16, textAlign:"center" }}>{i+1}</span>
+          <span style={{ fontSize:20 }}>{INTERESTS.find(x=>x.label===p.category)?.icon||"📦"}</span>
+          <span style={{ color:TEXT, flex:1, fontSize:14 }}>{p.name}</span>
+          <span style={{ color:G, fontSize:13, fontWeight:700 }}>↑ {p.trend}%</span>
+          <svg width="40" height="20" viewBox="0 0 40 20"><polyline points={`0,18 10,12 20,14 30,8 40,${20-p.trend*0.15}`} fill="none" stroke={G} strokeWidth="1.5" opacity="0.7"/></svg>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ── HOME ──────────────────────────────────────────────────────────────────────
+const HomeScreen = ({ products, users, currentUser, onContact, onDelete }) => (
+  <div>
+    <HeroSlider products={products} users={users}/>
+    <TrendingList products={products}/>
+    <div style={{ display:"flex", justifyContent:"space-between", marginBottom:12 }}>
+      <span style={{ color:TEXT, fontWeight:700, fontSize:14 }}>Cerca de ti</span>
+      <span style={{ color:G, fontSize:12 }}>Ver lista ›</span>
+    </div>
+    {products.filter(p=>currentUser.interests?.some(i=>i===p.category)||p.featured).slice(0,5).map(p=>(
+      <ProductCard key={p.id} product={p} onContact={onContact} onDelete={onDelete} currentUser={currentUser} isAdmin={false}/>
+    ))}
+  </div>
+);
+
+// ── BUSCAR ────────────────────────────────────────────────────────────────────
+const SearchScreen = ({ products, currentUser, onContact, onDelete }) => {
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("Todos");
+  const [sort, setSort] = useState("default");
+  const intCats = ["Todos", ...INTERESTS.map(i=>i.label)];
+  const filtered = products.filter(p=>{
+    const ms=!q||[p.name,p.brand,p.store].some(s=>s.toLowerCase().includes(q.toLowerCase()));
+    const mc=cat==="Todos"||p.category===cat;
+    return ms&&mc;
+  }).sort((a,b)=>sort==="price_asc"?a.price-b.price:sort==="price_desc"?b.price-a.price:sort==="name"?a.name.localeCompare(b.name):0);
+  return (
+    <div>
+      <div style={{ position:"relative", marginBottom:16 }}>
+        <span style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", color:MUTED }}>🔍</span>
+        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar productos..." style={{ width:"100%", background:CARD, color:TEXT, border:`1px solid ${BORDER}`, borderRadius:12, padding:"12px 14px 12px 42px", fontSize:14, boxSizing:"border-box", outline:"none" }}/>
+      </div>
+      <div style={{ display:"flex", gap:8, overflowX:"auto", paddingBottom:8, marginBottom:14 }}>
+        {intCats.map(c=>(
+          <button key={c} onClick={()=>setCat(c)} style={{ background:cat===c?G:"#1a1a1a", color:cat===c?"#000":MUTED2, border:`1px solid ${cat===c?G:BORDER}`, borderRadius:999, padding:"6px 12px", cursor:"pointer", fontWeight:cat===c?700:400, fontSize:12, whiteSpace:"nowrap", flexShrink:0 }}>
+            {INTERESTS.find(i=>i.label===c)?.icon||"🏷️"} {c}
+          </button>
+        ))}
+      </div>
+      <div style={{ display:"flex", justifyContent:"space-between", marginBottom:12 }}>
+        <span style={{ color:MUTED, fontSize:12 }}>{filtered.length} resultados</span>
+        <select value={sort} onChange={e=>setSort(e.target.value)} style={{ background:CARD, color:MUTED2, border:`1px solid ${BORDER}`, borderRadius:8, padding:"5px 10px", fontSize:12 }}>
+          <option value="default">Relevancia</option>
+          <option value="price_asc">Precio ↑</option>
+          <option value="price_desc">Precio ↓</option>
+          <option value="name">Nombre</option>
+        </select>
+      </div>
+      {filtered.map(p=><ProductCard key={p.id} product={p} onContact={onContact} onDelete={onDelete} currentUser={currentUser} isAdmin={false}/>)}
+      {filtered.length===0&&<div style={{ textAlign:"center", padding:50, color:MUTED }}>Sin resultados para "{q}"</div>}
+    </div>
+  );
+};
+
+// ── MAPA ──────────────────────────────────────────────────────────────────────
+const MapScreen = ({ products, onContact }) => {
+  const [cat, setCat] = useState("Todos");
+  const nearby = products.filter(p=>cat==="Todos"||p.category===cat).slice(0,6);
+  return (
+    <div>
+      <div style={{ display:"flex", gap:8, overflowX:"auto", marginBottom:14, paddingBottom:4 }}>
+        {["Todos",...INTERESTS.slice(0,6).map(i=>i.label)].map(c=>(
+          <button key={c} onClick={()=>setCat(c)} style={{ background:cat===c?G:"#1a1a1a", color:cat===c?"#000":MUTED2, border:`1px solid ${cat===c?G:BORDER}`, borderRadius:999, padding:"6px 14px", cursor:"pointer", fontWeight:cat===c?700:400, fontSize:12, whiteSpace:"nowrap", flexShrink:0 }}>
+            {c}
+          </button>
+        ))}
+      </div>
+      {/* Mapa general */}
+      <div style={{ background:"#0d1a0d", border:`1px solid ${GB}33`, borderRadius:16, height:200, marginBottom:16, position:"relative", overflow:"hidden" }}>
+        <svg width="100%" height="200" style={{ position:"absolute", top:0, left:0 }}>
+          {[...Array(10)].map((_,i)=>(<line key={`v${i}`} x1={`${i*11}%`} y1="0" x2={`${i*11}%`} y2="200" stroke={`${G}0d`} strokeWidth="1"/>))}
+          {[...Array(9)].map((_,i)=>(<line key={`h${i}`} x1="0" y1={i*25} x2="100%" y2={i*25} stroke={`${G}0d`} strokeWidth="1"/>))}
+          <line x1="0" y1="100" x2="100%" y2="100" stroke={`${G}22`} strokeWidth="3"/>
+          <line x1="50%" y1="0" x2="50%" y2="200" stroke={`${G}22`} strokeWidth="3"/>
+          <line x1="0" y1="150" x2="100%" y2="150" stroke={`${G}15`} strokeWidth="1.5"/>
+          <line x1="25%" y1="0" x2="25%" y2="200" stroke={`${G}15`} strokeWidth="1.5"/>
+          <line x1="75%" y1="0" x2="75%" y2="200" stroke={`${G}15`} strokeWidth="1.5"/>
+          {/* Pines de productos */}
+          {nearby.map((p,i)=>{
+            const scale=800;
+            const px=Math.min(90,Math.max(5,50+(p.lng-USER_LNG)*scale));
+            const py=Math.min(90,Math.max(5,50-(p.lat-USER_LAT)*scale));
+            const colors=[G,"#f59e0b","#3b82f6","#ec4899",G,"#f59e0b"];
+            return(
+              <g key={p.id} transform={`translate(${px/100*400-8},${py*2-18})`}>
+                <circle cx="8" cy="8" r="10" fill={colors[i%colors.length]} opacity="0.25"/>
+                <circle cx="8" cy="8" r="6" fill={colors[i%colors.length]}/>
+                <text x="8" y="12" textAnchor="middle" fontSize="7" fill="#000" fontWeight="bold">{(i+1)}</text>
+              </g>
+            );
+          })}
+          {/* Usuario */}
+          <circle cx="50%" cy="100" r="9" fill="#3b82f6" opacity="0.25"/>
+          <circle cx="50%" cy="100" r="6" fill="#3b82f6"/>
+          <circle cx="50%" cy="100" r="2.5" fill="#fff"/>
+        </svg>
+        <div style={{ position:"absolute", top:10, right:10, background:"#0a0a0a99", borderRadius:8, padding:"4px 8px" }}>
+          <span style={{ color:MUTED2, fontSize:11 }}>La Habana</span>
+        </div>
+        <div style={{ position:"absolute", bottom:10, left:10, background:"#000000bb", borderRadius:8, padding:"4px 10px", display:"flex", gap:12 }}>
+          <span style={{ color:G, fontSize:10 }}>● Producto</span>
+          <span style={{ color:"#3b82f6", fontSize:10 }}>● Tú</span>
+        </div>
+      </div>
+      <div style={{ display:"flex", justifyContent:"space-between", marginBottom:12 }}>
+        <span style={{ color:TEXT, fontWeight:700, fontSize:14 }}>Cerca de ti</span>
+        <span style={{ color:G, fontSize:12 }}>Ver lista ›</span>
+      </div>
+      {nearby.map(p=>{
+        const dist=distKm(USER_LAT,USER_LNG,p.lat||USER_LAT,p.lng||USER_LNG);
+        return(
+          <div key={p.id} style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:14, padding:14, marginBottom:10, display:"flex", gap:12, alignItems:"center" }}>
+            <div style={{ width:44, height:44, background:CARD2, borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, overflow:"hidden" }}>
+              {p.photo?<img src={p.photo} style={{ width:"100%", height:"100%", objectFit:"cover" }}/>:(INTERESTS.find(i=>i.label===p.category)?.icon||"📦")}
+            </div>
+            <div style={{ flex:1 }}>
+              <div style={{ color:TEXT, fontWeight:700, fontSize:14 }}>{p.name}</div>
+              <div style={{ color:G, fontWeight:800, fontSize:16 }}>${p.price}<span style={{ color:MUTED, fontSize:11 }}> /{p.unit}</span></div>
+              <div style={{ color:MUTED, fontSize:11 }}>{p.store} · A {dist} km</div>
+            </div>
+            <GreenDot label={`${dist} km`}/>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// ── ALERTAS ───────────────────────────────────────────────────────────────────
+const AlertsScreen = ({ products }) => {
+  const [alerts, setAlerts] = useState([
+    { id:1, name:"Leche en Polvo", icon:"🥛", condition:"Menor a $5.50", radius:"3 km", on:true },
+    { id:2, name:"Pollo", icon:"🍗", condition:"Cualquier precio", radius:"5 km", on:true },
+    { id:3, name:"Arroz", icon:"🌾", condition:"Menor a $8.00", radius:"2 km", on:false },
+  ]);
+  const [tabA, setTabA] = useState("mis");
+  const toggle=(id)=>setAlerts(as=>as.map(a=>a.id===id?{...a,on:!a.on}:a));
+  const recent=products.slice(0,3).map(p=>({...p,ago:`Hace ${(p.id*7)%55+5} min`}));
+  return (
+    <div>
+      <div style={{ display:"flex", background:CARD, borderRadius:12, padding:3, marginBottom:16 }}>
+        {[["mis","Mis alertas"],["historial","Historial"]].map(([t,l])=>(
+          <button key={t} onClick={()=>setTabA(t)} style={{ flex:1, background:tabA===t?G:"transparent", color:tabA===t?"#000":MUTED, border:"none", borderRadius:10, padding:"9px 0", cursor:"pointer", fontWeight:700, fontSize:13 }}>{l}</button>
+        ))}
+      </div>
+      {tabA==="mis"?(
+        <>
+          {alerts.map(a=>(
+            <div key={a.id} style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:14, padding:14, marginBottom:10, display:"flex", gap:12, alignItems:"center" }}>
+              <div style={{ width:44, height:44, background:a.on?"#052e16":"#1a1a1a", borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, border:`1px solid ${a.on?GB:BORDER}` }}>{a.icon}</div>
+              <div style={{ flex:1 }}>
+                <div style={{ color:TEXT, fontWeight:700, fontSize:14 }}>{a.name}</div>
+                <div style={{ color:MUTED, fontSize:12 }}>{a.condition}</div>
+                <div style={{ color:MUTED, fontSize:11 }}>Radio: {a.radius}</div>
+              </div>
+              <Toggle on={a.on} onToggle={()=>toggle(a.id)}/>
+            </div>
+          ))}
+          <button style={{ width:"100%", background:"transparent", color:G, border:`1px dashed ${GB}`, borderRadius:12, padding:13, cursor:"pointer", fontWeight:700, fontSize:13 }}>+ Crear nueva alerta</button>
+        </>
+      ):(
+        recent.map(p=>(
+          <div key={p.id} style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:14, padding:14, marginBottom:10 }}>
+            <div style={{ display:"flex", gap:10, alignItems:"center" }}>
+              <span style={{ fontSize:24 }}>{INTERESTS.find(i=>i.label===p.category)?.icon||"📦"}</span>
+              <div style={{ flex:1 }}>
+                <div style={{ color:TEXT, fontWeight:700, fontSize:14 }}>{p.name}</div>
+                <div style={{ color:G, fontSize:13 }}>${p.price} disponible en {p.store}</div>
+              </div>
+              <span style={{ color:MUTED, fontSize:11 }}>{p.ago}</span>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+};
+
+// ── ESTADÍSTICAS ──────────────────────────────────────────────────────────────
+const StatsScreen = ({ products, isPremium, currentUser }) => {
+  const [sel, setSel] = useState(Object.keys(priceHistory)[0]);
+  const hist=priceHistory[sel], pred=predict(hist);
+  const months=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago"];
+  const max=Math.max(...hist),min=Math.min(...hist);
+  if(!isPremium) return (
+    <div style={{ textAlign:"center", padding:"40px 20px" }}>
+      <div style={{ fontSize:70, marginBottom:16 }}>📊</div>
+      <div style={{ color:TEXT, fontWeight:800, fontSize:22, marginBottom:8 }}>Estadísticas Premium</div>
+      <div style={{ color:MUTED, fontSize:14, marginBottom:28 }}>Accede a predicciones y análisis de mercado con el plan <span style={{ color:G, fontWeight:700 }}>Premium</span>.</div>
+      <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:16, padding:20, marginBottom:20, textAlign:"left" }}>
+        {["📈 Predicción de precios","🔮 Tendencias próximo mes","⚠️ Alertas de escasez","📉 Análisis histórico","🏆 Más demandados"].map((f,i)=>(
+          <div key={i} style={{ padding:"10px 0", borderBottom:i<4?`1px solid ${BORDER}`:"none", color:MUTED2, fontSize:14 }}>{f}</div>
+        ))}
+      </div>
+      <a href={WA(`Hola, soy ${currentUser.name} (${currentUser.phone}). Quiero actualizar a Premium en Donde Hay Pro ($10/mes).`)} target="_blank" rel="noopener noreferrer" style={{ display:"block", background:G, color:"#000", textDecoration:"none", borderRadius:12, padding:14, fontWeight:800, fontSize:15 }}>⭐ Actualizar a Premium — $10/mes</a>
+    </div>
+  );
+  return (
+    <div>
+      <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:16, padding:18, marginBottom:14 }}>
+        <div style={{ color:TEXT, fontWeight:700, fontSize:14, marginBottom:12 }}>📊 Variación de Precios</div>
+        <select value={sel} onChange={e=>setSel(e.target.value)} style={{ width:"100%", background:CARD2, color:TEXT, border:`1px solid ${BORDER}`, borderRadius:8, padding:"8px 12px", fontSize:13, marginBottom:16 }}>
+          {Object.keys(priceHistory).map(k=><option key={k}>{k}</option>)}
+        </select>
+        <div style={{ display:"flex", alignItems:"flex-end", gap:5, height:90, marginBottom:10 }}>
+          {hist.map((v,i)=>{ const h=((v-min)/(max-min||1))*65+18,isLast=i===hist.length-1; return(<div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:3 }}><div style={{ fontSize:9, color:MUTED }}>${v}</div><div style={{ width:"100%", height:h, background:isLast?G:"#1a3a1a", borderRadius:"4px 4px 0 0", boxShadow:isLast?`0 0 8px ${G}66`:"" }}/><div style={{ fontSize:9, color:MUTED }}>{months[i]}</div></div>); })}
+        </div>
+        {pred&&(<div style={{ background:CARD2, border:`1px solid ${BORDER}`, borderRadius:10, padding:14 }}><div style={{ color:MUTED, fontSize:12, marginBottom:6 }}>🔮 Predicción próximo mes</div><div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}><span style={{ color:TEXT, fontWeight:800, fontSize:22 }}>${pred.next}</span><span style={{ background:pred.trend==="up"?"#7f1d1d":"#052e16", color:pred.trend==="up"?"#ef4444":G, padding:"4px 12px", borderRadius:999, fontWeight:700, fontSize:13 }}>{pred.trend==="up"?`↑ Sube ${pred.pct}%`:`↓ Baja ${pred.pct}%`}</span></div></div>)}
+      </div>
+      <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:16, padding:16, marginBottom:14 }}>
+        <div style={{ color:TEXT, fontWeight:700, fontSize:14, marginBottom:12 }}>📈 Tendencias — Hoy</div>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+          <div><div style={{ color:"#ef4444", fontSize:12, fontWeight:700, marginBottom:6 }}>En subida</div>{products.filter(p=>p.trend>50).slice(0,3).map(p=>(<div key={p.id} style={{ display:"flex", justifyContent:"space-between", padding:"5px 0", borderBottom:`1px solid ${BORDER}` }}><span style={{ color:TEXT, fontSize:12 }}>{p.name.split(" ")[0]}</span><span style={{ color:"#ef4444", fontSize:12, fontWeight:700 }}>↑ {p.trend}%</span></div>))}</div>
+          <div><div style={{ color:G, fontSize:12, fontWeight:700, marginBottom:6 }}>En bajada</div>{products.filter(p=>p.trend<40).slice(0,3).map(p=>(<div key={p.id} style={{ display:"flex", justifyContent:"space-between", padding:"5px 0", borderBottom:`1px solid ${BORDER}` }}><span style={{ color:TEXT, fontSize:12 }}>{p.name.split(" ")[0]}</span><span style={{ color:G, fontSize:12, fontWeight:700 }}>↓ {100-p.trend}%</span></div>))}</div>
+        </div>
+      </div>
+      <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:16, padding:16 }}>
+        <div style={{ color:TEXT, fontWeight:700, fontSize:14, marginBottom:12 }}>⚠️ Escasez</div>
+        {products.filter(p=>p.stock<100).map(p=>(<div key={p.id} style={{ display:"flex", gap:12, alignItems:"center", padding:"8px 0", borderBottom:`1px solid ${BORDER}` }}><span style={{ fontSize:22 }}>{INTERESTS.find(i=>i.label===p.category)?.icon||"📦"}</span><div style={{ flex:1 }}><div style={{ color:TEXT, fontSize:13, fontWeight:600 }}>{p.name}</div><div style={{ color:MUTED, fontSize:11 }}>Stock bajo · {p.stock} uds</div></div><span>⚠️</span></div>))}
+      </div>
+    </div>
+  );
+};
+
+// ── SUBIR PRODUCTO CON FOTO ───────────────────────────────────────────────────
+const UploadScreen = ({ onUpload, currentUser }) => {
+  const [form, setForm] = useState({
+    name:"", brand:"", category:"Aceite", price:"", unit:"unidad",
+    stock:"", store:"", address:"", phone:currentUser?.phone||"", comment:""
+  });
+  const [photo, setPhoto] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [showMap, setShowMap] = useState(false);
+  const fileRef = useRef();
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+
+  function handlePhoto(e){
+    const file=e.target.files[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=(ev)=>{ setPhoto(ev.target.result); setPhotoPreview(ev.target.result); };
+    reader.readAsDataURL(file);
+  }
+
+  function submit(){
+    if(!form.name||!form.price||!form.store) return alert("Nombre, precio y tienda son obligatorios");
+    onUpload({
+      ...form, price:parseFloat(form.price), stock:parseInt(form.stock)||0,
+      id:Date.now(), uploadedBy:currentUser?.id||"user",
+      date:new Date().toISOString().slice(0,10), featured:false,
+      photo:photoPreview, trend:Math.floor(Math.random()*60+20),
+      lat:USER_LAT+(Math.random()-0.5)*0.02,
+      lng:USER_LNG+(Math.random()-0.5)*0.02,
+    });
+    setForm({name:"",brand:"",category:"Aceite",price:"",unit:"unidad",stock:"",store:"",address:"",phone:currentUser?.phone||"",comment:""});
+    setPhoto(null); setPhotoPreview(null); setShowMap(false);
+  }
+
+  // Mini mapa de previsualización de dirección
+  const previewProduct = {
+    lat: USER_LAT + (form.address.length>0?0.01:0),
+    lng: USER_LNG + (form.address.length>0?0.008:0),
+    store: form.store||"Tu tienda",
+    address: form.address||"Dirección del producto",
+  };
+
+  return (
+    <div>
+      <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:16, padding:20 }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:18 }}>
+          <div style={{ width:40, height:40, background:"#052e16", borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20 }}>📷</div>
+          <div>
+            <div style={{ color:TEXT, fontWeight:700, fontSize:15 }}>Reportar un producto</div>
+            <div style={{ color:MUTED, fontSize:12 }}>Ayuda a la comunidad informando donde hay productos</div>
+          </div>
+        </div>
+
+        {/* FOTO */}
+        <div style={{ marginBottom:16 }}>
+          <div style={{ color:MUTED2, fontSize:12, marginBottom:8 }}>📸 Foto del producto</div>
+          {photoPreview ? (
+            <div style={{ position:"relative", borderRadius:12, overflow:"hidden", marginBottom:6 }}>
+              <img src={photoPreview} alt="preview" style={{ width:"100%", height:160, objectFit:"cover", borderRadius:12, display:"block" }}/>
+              <button onClick={()=>{setPhoto(null);setPhotoPreview(null);}} style={{ position:"absolute", top:8, right:8, background:"#000000cc", color:"#fff", border:"none", borderRadius:999, width:28, height:28, cursor:"pointer", fontSize:14 }}>✕</button>
+            </div>
+          ) : (
+            <div onClick={()=>fileRef.current.click()} style={{ border:`2px dashed ${BORDER}`, borderRadius:12, height:120, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", cursor:"pointer", gap:6, background:"#0f0f0f" }}>
+              <span style={{ fontSize:30 }}>📷</span>
+              <span style={{ color:MUTED, fontSize:13 }}>Toca para agregar foto</span>
+              <span style={{ color:MUTED, fontSize:11 }}>JPG, PNG (opcional)</span>
+            </div>
+          )}
+          <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={handlePhoto} style={{ display:"none" }}/>
+          {!photoPreview&&<button onClick={()=>fileRef.current.click()} style={{ width:"100%", background:"#0f0f0f", color:MUTED2, border:`1px solid ${BORDER}`, borderRadius:8, padding:"8px 0", cursor:"pointer", fontSize:12, marginTop:6 }}>📷 Tomar foto o seleccionar</button>}
+        </div>
+
+        <Input label="Nombre del producto *" value={form.name} onChange={v=>set("name",v)} placeholder="Ej: Leche en polvo NIDO 1kg"/>
+        <Input label="Marca" value={form.brand} onChange={v=>set("brand",v)} placeholder="Ej: NIDO"/>
+
+        {/* CATEGORÍA */}
+        <div style={{ marginBottom:14 }}>
+          <div style={{ color:MUTED2, fontSize:12, marginBottom:8 }}>Categoría del producto</div>
+          <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+            {INTERESTS.map(i=>(
+              <button key={i.label} onClick={()=>set("category",i.label)} style={{ background:form.category===i.label?G:"#1a1a1a", color:form.category===i.label?"#000":MUTED2, border:`1px solid ${form.category===i.label?G:BORDER}`, borderRadius:999, padding:"5px 10px", cursor:"pointer", fontSize:12, fontWeight:form.category===i.label?700:400 }}>
+                {i.icon} {i.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+          <Input label="Precio ($) *" value={form.price} onChange={v=>set("price",v)} type="number" placeholder="0.00"/>
+          <Input label="Unidad" value={form.unit} onChange={v=>set("unit",v)} placeholder="kg, litro..."/>
+        </div>
+        <Input label="Stock disponible" value={form.stock} onChange={v=>set("stock",v)} type="number" placeholder="0"/>
+        <Input label="Tienda / Almacén *" value={form.store} onChange={v=>set("store",v)} placeholder="Nombre del comercio"/>
+
+        {/* DIRECCIÓN */}
+        <div style={{ marginBottom:14 }}>
+          <div style={{ color:MUTED2, fontSize:12, marginBottom:5 }}>📍 Dirección de ubicación</div>
+          <div style={{ position:"relative" }}>
+            <span style={{ position:"absolute", left:12, top:"50%", transform:"translateY(-50%)", color:MUTED }}>📍</span>
+            <input value={form.address} onChange={e=>set("address",e.target.value)} placeholder="Calle, No., municipio" style={{ width:"100%", background:"#1a1a1a", color:TEXT, border:`1px solid ${BORDER}`, borderRadius:10, padding:"11px 14px 11px 36px", fontSize:14, boxSizing:"border-box", outline:"none" }}/>
+          </div>
+        </div>
+
+        {/* Vista previa del mapa */}
+        {(form.address.length>3||form.store.length>3) && (
+          <div style={{ marginBottom:14 }}>
+            <button onClick={()=>setShowMap(v=>!v)} style={{ width:"100%", background:"#0f1a0f", color:G, border:`1px solid ${BORDER}`, borderRadius:9, padding:"8px 0", cursor:"pointer", fontWeight:700, fontSize:12, marginBottom:showMap?10:0 }}>
+              🗺️ {showMap?"Ocultar previsualización del mapa":"Ver ubicación en el mapa"}
+            </button>
+            {showMap&&<MiniMap product={previewProduct} distancia={distKm(USER_LAT,USER_LNG,previewProduct.lat,previewProduct.lng)}/>}
+          </div>
+        )}
+
+        <Input label="Teléfono de contacto" value={form.phone} onChange={v=>set("phone",v)} type="tel" placeholder="5XXXXXXX"/>
+
+        <div style={{ marginBottom:16 }}>
+          <div style={{ color:MUTED2, fontSize:12, marginBottom:5 }}>Comentarios (opcional)</div>
+          <textarea value={form.comment} onChange={e=>set("comment",e.target.value)} placeholder="Acaba de llegar, quedan pocas unidades..." rows={3} style={{ width:"100%", background:"#1a1a1a", color:TEXT, border:`1px solid ${BORDER}`, borderRadius:10, padding:"11px 14px", fontSize:14, boxSizing:"border-box", resize:"none", outline:"none" }}/>
+        </div>
+        <Btn onClick={submit}>📤 Publicar reporte</Btn>
+      </div>
+    </div>
+  );
+};
+
+// ── PERFIL ────────────────────────────────────────────────────────────────────
+const ProfileScreen = ({ currentUser, onLogout, onChangePass, onUpgrade }) => {
+  const isPremium=currentUser.plan==="premium";
+  const daysR=currentUser.status==="trial"?daysLeft(currentUser.trialEnd):daysLeft(currentUser.subEnd);
+  const menu=[{icon:"📋",label:"Mis reportes",count:currentUser.reports},{icon:"🔖",label:"Reportes guardados",count:8},{icon:"👁️",label:"Productos que sigo",count:currentUser.interests?.length||0},{icon:"🔔",label:"Historial de alertas",count:12},{icon:"👥",label:"Invitar amigos"}];
+  return (
+    <div>
+      <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:16, padding:20, marginBottom:14 }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:16 }}>
+          <div style={{ display:"flex", gap:14, alignItems:"center" }}>
+            <Avatar name={currentUser.name} size={56}/>
+            <div>
+              <div style={{ color:TEXT, fontWeight:800, fontSize:17 }}>{currentUser.name}</div>
+              {isPremium?<GreenDot label="Usuario verificado ✓"/>:<span style={{ color:MUTED, fontSize:12 }}>Usuario estándar</span>}
+            </div>
+          </div>
+          <div style={{ width:32, height:32, background:CARD2, borderRadius:8, display:"flex", alignItems:"center", justifyContent:"center" }}>⚙️</div>
+        </div>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8, marginBottom:16 }}>
+          {[{label:"Reportes",val:currentUser.reports||0},{label:"Puntos",val:(currentUser.points||0).toLocaleString()},{label:"Seguidores",val:currentUser.followers||0}].map((s,i)=>(
+            <div key={i} style={{ textAlign:"center", background:CARD2, borderRadius:10, padding:10 }}>
+              <div style={{ color:TEXT, fontWeight:800, fontSize:18 }}>{s.val}</div>
+              <div style={{ color:MUTED, fontSize:11 }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+        {daysR>0&&<CountdownBar days={daysR} total={currentUser.status==="trial"?7:30}/>}
+        {currentUser.status==="trial"&&<div style={{ color:"#a78bfa", fontSize:11, marginTop:4 }}>⏳ Período de prueba · {daysR} días restantes</div>}
+        {currentUser.tempPassword&&(<div style={{ background:"#1e1b4b", border:"1px solid #4c1d95", borderRadius:10, padding:"8px 12px", marginTop:10, display:"flex", justifyContent:"space-between", alignItems:"center" }}><span style={{ color:"#c4b5fd", fontSize:12 }}>🔑 Contraseña temporal activa</span><button onClick={onChangePass} style={{ background:"#4c1d95", color:"#c4b5fd", border:"none", borderRadius:6, padding:"4px 8px", cursor:"pointer", fontSize:11, fontWeight:700 }}>Cambiar</button></div>)}
+      </div>
+      {!isPremium&&(<div style={{ background:"linear-gradient(135deg,#071a0f,#0a0a0a)", border:`1px solid ${GB}44`, borderRadius:16, padding:16, marginBottom:14 }}><div style={{ color:TEXT, fontWeight:700, fontSize:14, marginBottom:10 }}>⭐ Ventajas Premium</div>{["📊 Estadísticas y predicciones","🌟 Tu perfil en el slider principal","📞 Tu número visible para compradores","📈 Análisis de tendencias"].map((f,i)=>(<div key={i} style={{ color:MUTED2, fontSize:13, padding:"5px 0", borderBottom:i<3?`1px solid ${BORDER}`:"none" }}>{f}</div>))}<button onClick={onUpgrade} style={{ width:"100%", background:G, color:"#000", border:"none", borderRadius:10, padding:12, fontWeight:800, fontSize:14, cursor:"pointer", marginTop:14 }}>⭐ Actualizar a Premium — $10/mes</button></div>)}
+      <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:16, overflow:"hidden", marginBottom:14 }}>
+        {menu.map((m,i)=>(<div key={i} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 16px", borderBottom:i<menu.length-1?`1px solid ${BORDER}`:"none", cursor:"pointer" }}><span style={{ fontSize:18 }}>{m.icon}</span><span style={{ color:TEXT, fontSize:14, flex:1 }}>{m.label}</span>{m.count!==undefined&&<span style={{ color:MUTED, fontSize:13 }}>{m.count}</span>}<span style={{ color:MUTED, fontSize:16 }}>›</span></div>))}
+      </div>
+      <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+        <button onClick={onChangePass} style={{ background:CARD, color:MUTED2, border:`1px solid ${BORDER}`, borderRadius:12, padding:13, cursor:"pointer", fontWeight:600, fontSize:14 }}>🔒 Cambiar contraseña</button>
+        <button onClick={onLogout} style={{ background:"#1a0000", color:"#ef4444", border:"1px solid #7f1d1d", borderRadius:12, padding:13, cursor:"pointer", fontWeight:700, fontSize:14 }}>Cerrar sesión</button>
+      </div>
+    </div>
+  );
+};
+
+// ── MODAL CAMBIAR CONTRASEÑA ──────────────────────────────────────────────────
+const ChangePassModal = ({ user, onSave, onClose }) => {
+  const [cur,setCur]=useState(""), [nw,setNw]=useState(""), [cf,setCf]=useState(""), [err,setErr]=useState("");
+  function submit(){ setErr(""); if(!user.tempPassword&&cur!==user.password){setErr("Contraseña actual incorrecta");return;} if(nw.length<4){setErr("Mínimo 4 caracteres");return;} if(nw!==cf){setErr("Las contraseñas no coinciden");return;} onSave(nw); }
+  return (
+    <div style={{ position:"fixed", inset:0, background:"#000000cc", zIndex:9998, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
+      <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:20, padding:24, width:"100%", maxWidth:340 }}>
+        <div style={{ color:TEXT, fontWeight:800, fontSize:16, marginBottom:4 }}>🔒 Cambiar contraseña</div>
+        {user.tempPassword&&<div style={{ background:"#1e1b4b", border:"1px solid #4c1d95", borderRadius:8, padding:"8px 12px", color:"#c4b5fd", fontSize:12, marginBottom:14 }}>Tienes una contraseña temporal. Establece una nueva ahora.</div>}
+        {!user.tempPassword&&<Input label="Contraseña actual" value={cur} onChange={setCur} type="password" placeholder="Tu contraseña actual"/>}
+        <Input label="Nueva contraseña" value={nw} onChange={setNw} type="password" placeholder="Mínimo 4 caracteres"/>
+        <Input label="Confirmar contraseña" value={cf} onChange={setCf} type="password" placeholder="Repite la contraseña"/>
+        {err&&<div style={{ background:"#1a000033", border:"1px solid #7f1d1d", color:"#ef4444", borderRadius:8, padding:"8px 12px", fontSize:12, marginBottom:12 }}>{err}</div>}
+        <div style={{ display:"flex", gap:10 }}>
+          {!user.tempPassword&&<Btn onClick={onClose} variant="ghost" style={{ flex:1 }}>Cancelar</Btn>}
+          <Btn onClick={submit} style={{ flex:1 }}>Guardar</Btn>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ── PANTALLA BLOQUEADA ────────────────────────────────────────────────────────
+const BlockedScreen = ({ user }) => {
+  const msg=`Hola, soy ${user.name} (${user.phone}). Mi período de prueba venció y deseo pagar mi suscripción a *Donde Hay Pro*. Por favor indíqueme los datos de pago.`;
+  return (
+    <div style={{ minHeight:"100vh", background:BG, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:24, textAlign:"center" }}>
+      <Logo size={48}/><div style={{ marginTop:32, fontSize:64 }}>🔒</div>
+      <div style={{ color:TEXT, fontSize:22, fontWeight:800, margin:"12px 0 8px" }}>Acceso Bloqueado</div>
+      <div style={{ color:MUTED, fontSize:14, marginBottom:28, maxWidth:300 }}>Tu período de prueba ha vencido. Activa tu suscripción para continuar.</div>
+      <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:18, padding:20, width:"100%", maxWidth:340, marginBottom:20 }}>
+        {[{name:"Estándar",price:"$5/mes",color:"#3b82f6",features:["Búsqueda y filtros","Contacto con proveedores","Subir reportes"]},{name:"Premium",price:"$10/mes",color:G,features:["Todo lo estándar","Estadísticas y predicciones","Slider principal"]}].map((p,i)=>(
+          <div key={i} style={{ background:CARD2, borderRadius:12, padding:14, marginBottom:10, borderLeft:`3px solid ${p.color}` }}>
+            <div style={{ display:"flex", justifyContent:"space-between" }}><span style={{ color:TEXT, fontWeight:700 }}>{p.name}</span><span style={{ color:p.color, fontWeight:800 }}>{p.price}</span></div>
+            {p.features.map((f,j)=><div key={j} style={{ color:MUTED, fontSize:12, marginTop:3 }}>✓ {f}</div>)}
+          </div>
+        ))}
+      </div>
+      <a href={WA(msg)} target="_blank" rel="noopener noreferrer" style={{ display:"block", background:G, color:"#000", textDecoration:"none", borderRadius:14, padding:15, fontWeight:800, fontSize:16, width:"100%", maxWidth:340, boxSizing:"border-box" }}>💬 Pagar por WhatsApp</a>
+    </div>
+  );
+};
+
+// ── SPLASH ────────────────────────────────────────────────────────────────────
+const SplashScreen = ({ onContinue }) => (
+  <div style={{ minHeight:"100vh", background:BG, display:"flex", flexDirection:"column", padding:32, justifyContent:"space-between" }}>
+    <div style={{ marginTop:20 }}>
+      <Logo size={56}/>
+      <div style={{ color:G, fontSize:15, marginTop:8, fontWeight:500 }}>Encuentra lo que necesitas,<br/>cuando lo necesitas.</div>
+      <div style={{ marginTop:32, display:"flex", flexDirection:"column", gap:14 }}>
+        {[{icon:"📋",text:"Reportes en tiempo real"},{icon:"🗺️",text:"Mapa inteligente"},{icon:"🔔",text:"Alertas personalizadas"},{icon:"✅",text:"Información confiable"},{icon:"👥",text:"Comunidad activa"}].map((f,i)=>(
+          <div key={i} style={{ display:"flex", alignItems:"center", gap:12 }}>
+            <div style={{ width:32, height:32, background:"#052e16", borderRadius:8, display:"flex", alignItems:"center", justifyContent:"center", fontSize:16 }}>{f.icon}</div>
+            <span style={{ color:MUTED2, fontSize:14 }}>{f.text}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+    <div style={{ marginBottom:20 }}>
+      <div style={{ color:G, fontWeight:800, fontSize:22, marginBottom:4 }}>La información</div>
+      <div style={{ color:G, fontWeight:800, fontSize:22, marginBottom:32 }}>es poder.</div>
+      <Btn onClick={onContinue}>Comenzar</Btn>
+      <button onClick={onContinue} style={{ width:"100%", background:"none", color:MUTED, border:"none", padding:14, cursor:"pointer", fontSize:14 }}>Iniciar sesión</button>
+    </div>
+  </div>
+);
+
+// ── AUTH (Login / Registro) ───────────────────────────────────────────────────
+const AuthScreen = ({ onRegister, onLogin, showAdminBtn, onAdmin }) => {
+  const [mode, setMode] = useState("login");
+  const [step, setStep] = useState(1);
+  const [name, setName] = useState(""), [phone, setPhone] = useState(""), [pass, setPass] = useState(""), [conf, setConf] = useState("");
+  const [interests, setInterests] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const toggleInt=(c)=>setInterests(i=>i.includes(c)?i.filter(x=>x!==c):[...i,c]);
+
+  function submitLogin(){ if(!phone||!pass)return alert("Ingresa tu teléfono y contraseña"); onLogin(phone,pass); }
+  function submitReg(){
+    if(!name||!phone||!pass)return alert("Todos los campos son obligatorios");
+    if(pass!==conf)return alert("Las contraseñas no coinciden");
+    if(pass.length<4)return alert("Contraseña muy corta");
+    setLoading(true);
+    setTimeout(()=>{ const trialEnd=new Date(Date.now()+7*864e5).toISOString().slice(0,10); onRegister({id:`u_${Date.now()}`,name,phone,password:pass,plan:"standard",status:"trial",trialEnd,subEnd:null,interests,joinDate:new Date().toISOString().slice(0,10),blocked:false,tempPassword:false,reports:0,points:0,followers:0}); },1000);
+  }
+
+  if(loading)return<div style={{ minHeight:"100vh", background:BG, display:"flex", alignItems:"center", justifyContent:"center" }}><Spinner/></div>;
+
+  return (
+    <div style={{ minHeight:"100vh", background:BG, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:24 }}>
+      <Logo size={48}/>
+      <div style={{ color:MUTED, fontSize:13, marginTop:6, marginBottom:28 }}>Mayoristas de Cuba</div>
+      <div style={{ width:"100%", maxWidth:380, background:CARD, border:`1px solid ${BORDER}`, borderRadius:20, padding:24 }}>
+        <div style={{ display:"flex", background:CARD2, borderRadius:12, padding:3, marginBottom:20 }}>
+          {[["login","Iniciar sesión"],["register","Registrarse"]].map(([m,l])=>(
+            <button key={m} onClick={()=>{setMode(m);setStep(1);}} style={{ flex:1, background:mode===m?G:"transparent", color:mode===m?"#000":MUTED, border:"none", borderRadius:10, padding:"9px 0", cursor:"pointer", fontWeight:700, fontSize:13, transition:"all 0.2s" }}>{l}</button>
+          ))}
+        </div>
+
+        {mode==="login"&&(
+          <>
+            <Input label="Teléfono" value={phone} onChange={setPhone} type="tel" placeholder="53XXXXXXXX"/>
+            <Input label="Contraseña" value={pass} onChange={setPass} type="password" placeholder="Tu contraseña"/>
+            <Btn onClick={submitLogin} style={{ marginBottom:12 }}>Entrar</Btn>
+            <a href={WA(`Hola, soy usuario de *Donde Hay Pro* con el número ${phone||"XXXXXXXXXX"}. Olvidé mi contraseña y necesito que me la restablezcan.`)} target="_blank" rel="noopener noreferrer" style={{ display:"block", textAlign:"center", color:MUTED, fontSize:13, textDecoration:"none", padding:"8px 0", borderTop:`1px solid ${BORDER}` }}>
+              🔑 ¿Olvidaste tu contraseña? Escríbenos
+            </a>
+          </>
+        )}
+
+        {mode==="register"&&step===1&&(
+          <>
+            <div style={{ color:G, fontWeight:700, marginBottom:14 }}>👤 Crea tu cuenta</div>
+            <Input label="Nombre completo" value={name} onChange={setName} placeholder="Tu nombre"/>
+            <Input label="Teléfono" value={phone} onChange={setPhone} type="tel" placeholder="53XXXXXXXX"/>
+            <Input label="Contraseña" value={pass} onChange={setPass} type="password" placeholder="Mínimo 4 caracteres"/>
+            <Input label="Confirmar contraseña" value={conf} onChange={setConf} type="password" placeholder="Repite la contraseña"/>
+            <Btn onClick={()=>{ if(!name||!phone||!pass)return alert("Completa todos los campos"); if(pass!==conf)return alert("Las contraseñas no coinciden"); if(pass.length<4)return alert("Contraseña muy corta"); setStep(2); }}>Continuar →</Btn>
+          </>
+        )}
+
+        {/* ─ PASO 2: INTERESES (lista completa de 22 productos) ─ */}
+        {mode==="register"&&step===2&&(
+          <>
+            <div style={{ color:G, fontWeight:700, fontSize:15, marginBottom:4 }}>🏷️ ¿Qué productos te interesan?</div>
+            <div style={{ color:MUTED, fontSize:12, marginBottom:14 }}>Selecciona uno o más para recibir alertas cuando estén disponibles</div>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:8, marginBottom:6 }}>
+              {INTERESTS.map(item=>{
+                const active=interests.includes(item.label);
+                return(
+                  <button key={item.label} onClick={()=>toggleInt(item.label)} style={{ background:active?G:"#1a1a1a", color:active?"#000":MUTED2, border:`1px solid ${active?G:BORDER}`, borderRadius:999, padding:"6px 12px", cursor:"pointer", fontSize:13, fontWeight:active?700:400, display:"flex", alignItems:"center", gap:4 }}>
+                    <span>{item.icon}</span><span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ color:MUTED, fontSize:11, marginBottom:16 }}>
+              {interests.length===0?"Selecciona al menos un producto":`${interests.length} producto(s) seleccionado(s)`}
+            </div>
+            <Btn onClick={submitReg}>🚀 Comenzar gratis (7 días)</Btn>
+            <div style={{ color:MUTED, fontSize:11, textAlign:"center", marginTop:10 }}>Sin pago inicial · 7 días de prueba</div>
+          </>
+        )}
+      </div>
+      {showAdminBtn&&(
+        <button onClick={onAdmin} style={{ marginTop:20, background:"none", color:MUTED, border:"none", cursor:"pointer", fontSize:12 }}>🔑 Acceso administrador</button>
+      )}
+    </div>
+  );
+};
+
+// ── ADMIN LOGIN ───────────────────────────────────────────────────────────────
+const AdminLogin = ({ onSuccess, onCancel }) => {
+  const [pin,setPin]=useState("");
+  return (
+    <div style={{ minHeight:"100vh", background:BG, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:24 }}>
+      <Logo size={44}/>
+      <div style={{ marginTop:24, color:TEXT, fontSize:20, fontWeight:800, marginBottom:6 }}>Acceso Administrador</div>
+      <div style={{ color:MUTED, fontSize:13, marginBottom:28 }}>Solo para uso del propietario</div>
+      <div style={{ width:"100%", maxWidth:300, background:CARD, border:`1px solid ${BORDER}`, borderRadius:20, padding:24 }}>
+        <input type="password" value={pin} onChange={e=>setPin(e.target.value)} placeholder="• • • •" maxLength={6}
+          style={{ width:"100%", background:CARD2, color:TEXT, border:`1px solid ${BORDER}`, borderRadius:12, padding:"14px", fontSize:24, boxSizing:"border-box", marginBottom:14, textAlign:"center", letterSpacing:12, outline:"none" }}/>
+        <Btn onClick={()=>{ if(pin===ADMIN_PIN){onSuccess();}else{alert("PIN incorrecto");setPin("");} }} style={{ marginBottom:10 }}>Ingresar</Btn>
+        <Btn onClick={onCancel} variant="ghost">Cancelar</Btn>
+      </div>
+    </div>
+  );
+};
+
+// ── ADMIN PANEL ───────────────────────────────────────────────────────────────
+const AdminPanel = ({ users, setUsers, products, setProducts, onLogout }) => {
+  const [tab,setTab]=useState("users");
+  const [resetTarget,setResetTarget]=useState(null);
+  const [newPass,setNewPass]=useState("");
+  const blocked=users.filter(u=>u.blocked);
+  const active=users.filter(u=>!u.blocked);
+  function toggleBlock(id){setUsers(us=>us.map(u=>u.id===id?{...u,blocked:!u.blocked,status:!u.blocked?"blocked":"active"}:u));}
+  function approvePremium(id){setUsers(us=>us.map(u=>u.id===id?{...u,plan:"premium",blocked:false,status:"active"}:u));}
+  function delProduct(id){setProducts(ps=>ps.filter(p=>p.id!==id));}
+  function toggleFeatured(id){setProducts(ps=>ps.map(p=>p.id===id?{...p,featured:!p.featured}:p));}
+  function openReset(u){const tmp=genPass();setNewPass(tmp);setResetTarget(u);}
+  function confirmReset(){
+    if(!newPass.trim())return;
+    setUsers(us=>us.map(u=>u.id===resetTarget.id?{...u,password:newPass.trim(),tempPassword:true}:u));
+    const msg=`Hola ${resetTarget.name}, tu nueva contraseña temporal para *Donde Hay Pro* es: *${newPass.trim()}*\nPor favor cámbiala al ingresar.`;
+    window.open(WA(msg),"_blank");
+    setResetTarget(null);setNewPass("");
+  }
+  const tabs=[["users","👥 Usuarios"],[`blocked`,`🔒 Bloqueados (${blocked.length})`],["products","📦 Productos"],["stats","📊 Stats"]];
+  return (
+    <div style={{ minHeight:"100vh", background:BG, paddingBottom:20 }}>
+      {resetTarget&&(
+        <div style={{ position:"fixed", inset:0, background:"#000000cc", zIndex:9999, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
+          <div style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:20, padding:24, width:"100%", maxWidth:340 }}>
+            <div style={{ color:TEXT, fontWeight:800, fontSize:16, marginBottom:4 }}>🔑 Nueva contraseña</div>
+            <div style={{ color:MUTED, fontSize:13, marginBottom:14 }}>Usuario: <span style={{ color:TEXT }}>{resetTarget.name}</span></div>
+            <Input label="Contraseña temporal (editable)" value={newPass} onChange={setNewPass} placeholder="Contraseña temporal"/>
+            <div style={{ color:MUTED, fontSize:11, marginBottom:16 }}>Se enviará por WhatsApp. Puedes editarla antes de enviar.</div>
+            <div style={{ display:"flex", gap:10 }}>
+              <Btn onClick={()=>setResetTarget(null)} variant="ghost" style={{ flex:1 }}>Cancelar</Btn>
+              <Btn onClick={confirmReset} style={{ flex:1 }}>💬 Enviar por WA</Btn>
+            </div>
+          </div>
+        </div>
+      )}
+      <div style={{ background:"linear-gradient(135deg,#0a1f0a,#0a0a0a)", padding:"20px 16px 16px", borderBottom:`1px solid ${BORDER}` }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
+          <div><div style={{ color:G, fontSize:11, fontWeight:700, letterSpacing:1 }}>PANEL ADMINISTRADOR</div><Logo size={32}/></div>
+          <button onClick={onLogout} style={{ background:CARD, color:MUTED, border:`1px solid ${BORDER}`, borderRadius:10, padding:"8px 14px", cursor:"pointer", fontSize:13 }}>Salir</button>
+        </div>
+        <div style={{ display:"flex", gap:10, overflowX:"auto", paddingBottom:4 }}>
+          {[{label:"Activos",val:active.length,color:G},{label:"Bloqueados",val:blocked.length,color:"#ef4444"},{label:"Premium",val:users.filter(u=>u.plan==="premium").length,color:"#f59e0b"},{label:"Productos",val:products.length,color:"#3b82f6"}].map((s,i)=>(
+            <div key={i} style={{ background:CARD, border:`1px solid ${s.color}33`, borderRadius:12, padding:"10px 16px", minWidth:80, textAlign:"center", flexShrink:0 }}>
+              <div style={{ color:s.color, fontWeight:800, fontSize:20 }}>{s.val}</div>
+              <div style={{ color:MUTED, fontSize:10 }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ display:"flex", overflowX:"auto", background:"#0a0a0a", borderBottom:`1px solid ${BORDER}` }}>
+        {tabs.map(([id,label])=>(<button key={id} onClick={()=>setTab(id)} style={{ background:"none", border:"none", color:tab===id?G:MUTED, fontWeight:tab===id?700:400, borderBottom:tab===id?`2px solid ${G}`:"2px solid transparent", padding:"12px 14px", cursor:"pointer", whiteSpace:"nowrap", fontSize:13 }}>{label}</button>))}
+      </div>
+      <div style={{ padding:16 }}>
+        {tab==="users"&&active.map(u=>(
+          <div key={u.id} style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:14, padding:14, marginBottom:10 }}>
+            <div style={{ display:"flex", gap:12, alignItems:"flex-start" }}>
+              <Avatar name={u.name} size={42}/>
+              <div style={{ flex:1 }}>
+                <div style={{ color:TEXT, fontWeight:700 }}>{u.name}</div>
+                <div style={{ color:MUTED, fontSize:12 }}>📞 {u.phone}</div>
+                <div style={{ display:"flex", gap:6, marginTop:5, flexWrap:"wrap" }}>
+                  <GreenDot label={u.plan==="premium"?"★ Premium":"Estándar"} style={{ background:u.plan==="premium"?"#451a03":"#0f1f3d", color:u.plan==="premium"?"#f59e0b":"#60a5fa", borderColor:u.plan==="premium"?"#92400e":"#1e3a5f" }}/>
+                  {u.status==="trial"&&<GreenDot label="Prueba" style={{ background:"#1e1b4b", color:"#a78bfa", borderColor:"#4c1d95" }}/>}
+                  {u.tempPassword&&<GreenDot label="🔑 Clave temp." style={{ background:"#1a1a1a", color:MUTED2, borderColor:BORDER }}/>}
+                </div>
+                {u.subEnd&&<div style={{ marginTop:6 }}><CountdownBar days={daysLeft(u.subEnd)}/></div>}
+              </div>
+            </div>
+            <div style={{ display:"flex", gap:8, marginTop:12 }}>
+              <button onClick={()=>toggleBlock(u.id)} style={{ flex:1, background:"#1a0000", color:"#ef4444", border:"1px solid #7f1d1d", borderRadius:8, padding:"7px 0", cursor:"pointer", fontSize:11, fontWeight:700 }}>🔒 Bloquear</button>
+              {u.plan!=="premium"&&<button onClick={()=>approvePremium(u.id)} style={{ flex:1, background:"#1a0f00", color:"#f59e0b", border:"1px solid #78350f", borderRadius:8, padding:"7px 0", cursor:"pointer", fontSize:11, fontWeight:700 }}>⭐ Premium</button>}
+              <button onClick={()=>openReset(u)} style={{ flex:1, background:"#0f1f3d", color:"#60a5fa", border:"1px solid #1e3a5f", borderRadius:8, padding:"7px 0", cursor:"pointer", fontSize:11, fontWeight:700 }}>🔑 Nueva clave</button>
+            </div>
+          </div>
+        ))}
+        {tab==="blocked"&&(
+          <div>
+            {blocked.length===0&&<div style={{ textAlign:"center", padding:50, color:MUTED }}>No hay usuarios bloqueados</div>}
+            {blocked.map(u=>(
+              <div key={u.id} style={{ background:CARD, border:"1px solid #7f1d1d", borderRadius:14, padding:14, marginBottom:10 }}>
+                <div style={{ display:"flex", gap:12, alignItems:"center" }}>
+                  <Avatar name={u.name} size={42}/>
+                  <div style={{ flex:1 }}>
+                    <div style={{ color:TEXT, fontWeight:700 }}>{u.name}</div>
+                    <div style={{ color:MUTED, fontSize:12 }}>📞 {u.phone}</div>
+                    <GreenDot label="Bloqueado" style={{ marginTop:4, background:"#1a0000", color:"#ef4444", borderColor:"#7f1d1d" }}/>
+                  </div>
+                </div>
+                <div style={{ display:"flex", gap:8, marginTop:12 }}>
+                  <button onClick={()=>toggleBlock(u.id)} style={{ flex:1, background:"#052e16", color:G, border:`1px solid ${GB}`, borderRadius:8, padding:"7px 0", cursor:"pointer", fontSize:12, fontWeight:700 }}>✅ Desbloquear</button>
+                  <button onClick={()=>openReset(u)} style={{ flex:1, background:"#0f1f3d", color:"#60a5fa", border:"1px solid #1e3a5f", borderRadius:8, padding:"7px 0", cursor:"pointer", fontSize:12, fontWeight:700 }}>🔑 Nueva clave</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {tab==="products"&&products.map(p=>(
+          <div key={p.id} style={{ background:CARD, border:`1px solid ${BORDER}`, borderRadius:14, padding:14, marginBottom:10 }}>
+            <div style={{ display:"flex", gap:10, alignItems:"center" }}>
+              <div style={{ width:44, height:44, background:CARD2, borderRadius:10, display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, overflow:"hidden" }}>
+                {p.photo?<img src={p.photo} style={{ width:"100%", height:"100%", objectFit:"cover" }}/>:(INTERESTS.find(i=>i.label===p.category)?.icon||"📦")}
+              </div>
+              <div style={{ flex:1 }}>
+                <div style={{ color:TEXT, fontWeight:700, fontSize:14 }}>{p.name}</div>
+                <div style={{ color:MUTED, fontSize:12 }}>{p.brand} · ${p.price} · {p.store}</div>
+                <div style={{ color:MUTED, fontSize:11 }}>Por: {p.uploadedBy}</div>
+              </div>
+              <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
+                <button onClick={()=>toggleFeatured(p.id)} style={{ background:p.featured?"#1a0f00":"#1a1a1a", color:p.featured?"#f59e0b":MUTED, border:`1px solid ${p.featured?"#78350f":BORDER}`, borderRadius:8, padding:"5px 8px", cursor:"pointer", fontSize:11, fontWeight:700 }}>
+                  {p.featured?"★ Dest.":"☆ Dest."}
+                </button>
+                <button onClick={()=>delProduct(p.id)} style={{ background:"#1a0000", color:"#ef4444", border:"1px solid #7f1d1d", borderRadius:8, padding:"5px 8px", cursor:"pointer", fontSize:11 }}>✕ Elim.</button>
+              </div>
+            </div>
+          </div>
+        ))}
+        {tab==="stats"&&<StatsScreen products={products} isPremium={true} currentUser={{name:"Admin",phone:"admin"}}/>}
+      </div>
+    </div>
+  );
+};
+
+// ── APP ROOT ──────────────────────────────────────────────────────────────────
+function App() {
+  const [screen,setScreen]=useState("splash");
+  const [products,setProducts]=useState(initialProducts);
+  const [users,setUsers]=useState(initialUsers);
+  const [currentUser,setCurrentUser]=useState(null);
+  const [tab,setTab]=useState("home");
+  const [toast,setToast]=useState(null);
+  const [showChangePass,setShowChangePass]=useState(false);
+  const showToast=(msg)=>{setToast(msg);setTimeout(()=>setToast(null),3000);};
+
+  function login(phone,pass){
+    const u=users.find(u=>u.phone===phone);
+    if(!u)return alert("No existe cuenta con ese número");
+    if(u.password!==pass)return alert("Contraseña incorrecta");
+    setCurrentUser(u); setScreen("app");
+    if(u.tempPassword)setTimeout(()=>setShowChangePass(true),500);
+    else showToast(`¡Bienvenido, ${u.name.split(" ")[0]}! 👋`);
+  }
+  function register(user){setUsers(us=>[...us,user]);setCurrentUser(user);setScreen("app");showToast("¡Cuenta creada! 7 días gratis 🎉");}
+  function handleContact(p){window.open(WA(`Hola, vi *${p.name}* de ${p.brand} a $${p.price}/${p.unit} en *Donde Hay Pro*. ¿Está disponible?`),"_blank");}
+  function handleDelete(id){setProducts(ps=>ps.filter(p=>p.id!==id));showToast("Producto eliminado");}
+  function handleUpload(prod){setProducts(ps=>[...ps,prod]);showToast("¡Reporte publicado! 🎉");setTab("home");}
+  function handleChangePass(newP){setUsers(us=>us.map(u=>u.id===currentUser.id?{...u,password:newP,tempPassword:false}:u));setCurrentUser(cu=>({...cu,password:newP,tempPassword:false}));setShowChangePass(false);showToast("✅ Contraseña actualizada");}
+  function handleUpgrade(){window.open(WA(`Hola, soy ${currentUser?.name} (${currentUser?.phone}). Quiero actualizar a *Premium* en Donde Hay Pro ($10/mes).`),"_blank");}
+
+  useEffect(()=>{if(currentUser)setCurrentUser(u=>users.find(x=>x.id===u.id)||u);},[users]);
+
+  const isPremium=currentUser?.plan==="premium";
+  const daysR=currentUser?(currentUser.status==="trial"?daysLeft(currentUser.trialEnd):daysLeft(currentUser.subEnd)):0;
+
+  if(screen==="app"&&currentUser&&(currentUser.blocked||(currentUser.status==="trial"&&daysLeft(currentUser.trialEnd)===0)))
+    return <BlockedScreen user={currentUser}/>;
+
+  if(screen==="splash") return <SplashScreen onContinue={()=>setScreen("auth")}/>;
+  if(screen==="adminLogin") return <AdminLogin onSuccess={()=>setScreen("admin")} onCancel={()=>setScreen(currentUser?"app":"auth")}/>;
+  if(screen==="admin") return <AdminPanel users={users} setUsers={setUsers} products={products} setProducts={setProducts} onLogout={()=>setScreen("auth")}/>;
+  if(screen==="auth"||!currentUser) return <AuthScreen onRegister={register} onLogin={login} showAdminBtn onAdmin={()=>setScreen("adminLogin")}/>;
+
+  const navItems=[
+    {id:"home",icon:"🏠",label:"Inicio"},
+    {id:"search",icon:"🔍",label:"Buscar"},
+    {id:"map",icon:"🗺️",label:"Mapa"},
+    {id:"alerts",icon:"🔔",label:"Alertas"},
+    {id:"profile",icon:"👤",label:"Perfil"},
+  ];
+
+  return (
+    <div style={{ minHeight:"100vh", background:BG, fontFamily:"'Inter',system-ui,sans-serif", paddingBottom:72 }}>
+      <Toast msg={toast}/>
+      {showChangePass&&<ChangePassModal user={currentUser} onSave={handleChangePass} onClose={()=>!currentUser.tempPassword&&setShowChangePass(false)}/>}
+
+      {/* Header */}
+      <div style={{ background:`${BG}ee`, backdropFilter:"blur(12px)", padding:"14px 16px 10px", borderBottom:`1px solid ${BORDER}`, position:"sticky", top:0, zIndex:100 }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
+          <Logo size={30}/>
+          <div style={{ display:"flex", gap:8, alignItems:"center" }}>
+            {currentUser.tempPassword&&<button onClick={()=>setShowChangePass(true)} style={{ background:"#1e1b4b", color:"#c4b5fd", border:"1px solid #4c1d95", borderRadius:8, padding:"5px 10px", cursor:"pointer", fontSize:10, fontWeight:700 }}>🔑 Clave temporal</button>}
+            <div style={{ textAlign:"right" }}>
+              <div style={{ color:TEXT, fontSize:12, fontWeight:700 }}>{currentUser.name.split(" ")[0]}</div>
+              <div style={{ color:isPremium?"#f59e0b":G, fontSize:10, fontWeight:700 }}>{isPremium?"★ Premium":"Estándar"}</div>
+            </div>
+            <Avatar name={currentUser.name} size={32}/>
+            <button onClick={()=>setScreen("adminLogin")} style={{ background:CARD2, border:`1px solid ${BORDER}`, borderRadius:8, width:30, height:30, cursor:"pointer", color:MUTED, fontSize:12, display:"flex", alignItems:"center", justifyContent:"center" }}>🔑</button>
+          </div>
+        </div>
+        {daysR>0&&<CountdownBar days={daysR} total={currentUser.status==="trial"?7:30}/>}
+        {currentUser.status==="trial"&&<div style={{ color:"#a78bfa", fontSize:10, marginTop:3 }}>⏳ Período de prueba · {daysR} días restantes</div>}
+      </div>
+
+      {/* Encabezado de sección */}
+      <div style={{ padding:"14px 16px 0" }}>
+        {tab==="home"&&<><div style={{ color:MUTED2, fontSize:13 }}>Buenos días,</div><div style={{ color:TEXT, fontWeight:800, fontSize:22, marginBottom:2 }}>¿Qué estás buscando?</div></>}
+        {tab==="search"&&<div style={{ color:TEXT, fontWeight:800, fontSize:20, marginBottom:2 }}>Buscar productos</div>}
+        {tab==="map"&&<div style={{ color:TEXT, fontWeight:800, fontSize:20, marginBottom:2 }}>Mapa</div>}
+        {tab==="alerts"&&<div style={{ color:TEXT, fontWeight:800, fontSize:20, marginBottom:2 }}>Alertas</div>}
+        {tab==="profile"&&<div style={{ color:TEXT, fontWeight:800, fontSize:20, marginBottom:2 }}>Perfil</div>}
+        {tab==="upload"&&<div style={{ color:TEXT, fontWeight:800, fontSize:20, marginBottom:2 }}>Reportar producto</div>}
+        {tab==="stats"&&<div style={{ color:TEXT, fontWeight:800, fontSize:20, marginBottom:2 }}>Tendencias</div>}
+      </div>
+
+      {/* Contenido */}
+      <div style={{ padding:"12px 16px 0" }}>
+        {tab==="home"&&<HomeScreen products={products} users={users} currentUser={currentUser} onContact={handleContact} onDelete={handleDelete}/>}
+        {tab==="search"&&<SearchScreen products={products} currentUser={currentUser} onContact={handleContact} onDelete={handleDelete}/>}
+        {tab==="map"&&<MapScreen products={products} onContact={handleContact}/>}
+        {tab==="alerts"&&<AlertsScreen products={products} currentUser={currentUser}/>}
+        {tab==="stats"&&<StatsScreen products={products} isPremium={isPremium} currentUser={currentUser}/>}
+        {tab==="upload"&&<UploadScreen onUpload={handleUpload} currentUser={currentUser}/>}
+        {tab==="profile"&&<ProfileScreen currentUser={currentUser} onLogout={()=>{setCurrentUser(null);setScreen("auth");}} onChangePass={()=>setShowChangePass(true)} onUpgrade={handleUpgrade}/>}
+      </div>
+
+      {/* Nav bar */}
+      <div style={{ position:"fixed", bottom:0, left:0, right:0, background:`${BG}f0`, backdropFilter:"blur(12px)", borderTop:`1px solid ${BORDER}`, display:"flex", alignItems:"flex-end", justifyContent:"space-around", padding:"8px 4px 14px", zIndex:100 }}>
+        {navItems.map(n=>(
+          <button key={n.id} onClick={()=>setTab(n.id)} style={{ background:"none", border:"none", display:"flex", flexDirection:"column", alignItems:"center", gap:3, cursor:"pointer", minWidth:48, padding:"4px 6px" }}>
+            <span style={{ fontSize:20, filter:tab===n.id?`drop-shadow(0 0 6px ${G})`:"none" }}>{n.icon}</span>
+            <span style={{ color:tab===n.id?G:MUTED, fontSize:10, fontWeight:tab===n.id?700:400 }}>{n.label}</span>
+            {tab===n.id&&<div style={{ width:4, height:4, borderRadius:"50%", background:G }}/>}
+          </button>
+        ))}
+        {/* Botón central subir */}
+        <button onClick={()=>setTab("upload")} style={{ background:"none", border:"none", display:"flex", flexDirection:"column", alignItems:"center", gap:3, cursor:"pointer", minWidth:48, padding:"0 6px", marginTop:-14 }}>
+          <div style={{ width:46, height:46, background:G, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, boxShadow:`0 0 16px ${G}88` }}>➕</div>
+          <span style={{ color:tab==="upload"?G:MUTED, fontSize:10, fontWeight:700 }}>Subir</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const domRoot = ReactDOM.createRoot(document.getElementById("root"));
+domRoot.render(React.createElement(App));
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+}
+  </script>
+</body>
+</html>
